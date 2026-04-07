@@ -1,0 +1,133 @@
+import java.util.Arrays;
+import java.util.Comparator;
+
+public class Problem3_TradeVolumeAnalysis {
+
+    static class Trade {
+        String id;
+        long volume;
+
+        Trade(String id, long volume) {
+            this.id = id;
+            this.volume = volume;
+        }
+
+        @Override
+        public String toString() {
+            return id + ":" + volume;
+        }
+    }
+
+    // Merge Sort ascending by volume (stable)
+    public static Trade[] mergeSortAsc(Trade[] arr) {
+        if (arr.length <= 1) return arr;
+        int mid = arr.length / 2;
+        Trade[] left = mergeSortAsc(Arrays.copyOfRange(arr, 0, mid));
+        Trade[] right = mergeSortAsc(Arrays.copyOfRange(arr, mid, arr.length));
+        return merge(left, right);
+    }
+
+    private static Trade[] merge(Trade[] left, Trade[] right) {
+        Trade[] res = new Trade[left.length + right.length];
+        int i = 0, j = 0, k = 0;
+        while (i < left.length && j < right.length) {
+            if (left[i].volume <= right[j].volume) {
+                res[k++] = left[i++]; // stable: left <= right keeps left first
+            } else {
+                res[k++] = right[j++];
+            }
+        }
+        while (i < left.length) res[k++] = left[i++];
+        while (j < right.length) res[k++] = right[j++];
+        return res;
+    }
+
+    // Quick Sort in-place descending by volume (average O(n log n)), median-of-three pivot
+    public static void quickSortDesc(Trade[] arr) {
+        quickSortDesc(arr, 0, arr.length - 1);
+    }
+
+    private static void quickSortDesc(Trade[] arr, int low, int high) {
+        if (low >= high) return;
+        if (high - low < 16) { // hybrid: insertion for small partitions
+            insertionDesc(arr, low, high);
+            return;
+        }
+        int pivotIndex = medianOfThree(arr, low, high);
+        long pivotValue = arr[pivotIndex].volume;
+        swap(arr, pivotIndex, high);
+        int p = partitionDesc(arr, low, high, pivotValue);
+        quickSortDesc(arr, low, p - 1);
+        quickSortDesc(arr, p + 1, high);
+    }
+
+    private static int partitionDesc(Trade[] arr, int low, int high, long pivot) {
+        int i = low;
+        for (int j = low; j < high; j++) {
+            if (arr[j].volume > pivot) {
+                swap(arr, i, j);
+                i++;
+            }
+        }
+        swap(arr, i, high);
+        return i;
+    }
+
+    private static void insertionDesc(Trade[] arr, int low, int high) {
+        for (int i = low + 1; i <= high; i++) {
+            Trade key = arr[i];
+            int j = i - 1;
+            while (j >= low && arr[j].volume < key.volume) {
+                arr[j + 1] = arr[j];
+                j--;
+            }
+            arr[j + 1] = key;
+        }
+    }
+
+    private static int medianOfThree(Trade[] arr, int low, int high) {
+        int mid = low + (high - low) / 2;
+        long a = arr[low].volume, b = arr[mid].volume, c = arr[high].volume;
+        if ((a <= b && b <= c) || (c <= b && b <= a)) return mid;
+        if ((b <= a && a <= c) || (c <= a && a <= b)) return low;
+        return high;
+    }
+
+    private static void swap(Trade[] arr, int i, int j) {
+        Trade t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+
+    // Merge two sorted (ascending by volume) trade arrays
+    public static Trade[] mergeTwoSortedAsc(Trade[] a, Trade[] b) {
+        return merge(a, b);
+    }
+
+    // Compute total volume
+    public static long totalVolume(Trade[] arr) {
+        long sum = 0;
+        for (Trade t : arr) sum += t.volume;
+        return sum;
+    }
+
+    public static void main(String[] args) {
+        Trade[] input = new Trade[] {
+            new Trade("trade3", 500),
+            new Trade("trade1", 100),
+            new Trade("trade2", 300)
+        };
+
+        System.out.println("Input: " + Arrays.toString(input));
+        // MergeSort ascending
+        Trade[] ms = mergeSortAsc(Arrays.copyOf(input, input.length));
+        System.out.println("MergeSort (asc): " + Arrays.toString(ms));
+
+        // QuickSort descending
+        Trade[] qs = Arrays.copyOf(input, input.length);
+        quickSortDesc(qs);
+        System.out.println("QuickSort (desc): " + Arrays.toString(qs));
+
+        // Merge morning (ms) + afternoon (example: same array) and total
+        Trade[] merged = mergeTwoSortedAsc(ms, new Trade[] { new Trade("trade4", 0) }); // simple demo
+        System.out.println("Merged total volume: " + totalVolume(merged));
+    }
+}

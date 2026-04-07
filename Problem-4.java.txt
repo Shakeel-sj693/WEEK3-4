@@ -1,0 +1,126 @@
+import java.util.Arrays;
+
+public class Problem4_PortfolioReturnSorting {
+
+    static class Asset {
+        String ticker;
+        double returnRate; // e.g., percent as number 12.0
+        double volatility; // e.g., standard deviation
+
+        Asset(String ticker, double returnRate, double volatility) {
+            this.ticker = ticker;
+            this.returnRate = returnRate;
+            this.volatility = volatility;
+        }
+
+        @Override
+        public String toString() {
+            return ticker + ":" + returnRate + "%(vol=" + volatility + ")";
+        }
+    }
+
+    // Merge Sort ascending by returnRate (stable)
+    public static Asset[] mergeSortByReturn(Asset[] arr) {
+        if (arr.length <= 1) return arr;
+        int mid = arr.length / 2;
+        Asset[] left = mergeSortByReturn(Arrays.copyOfRange(arr, 0, mid));
+        Asset[] right = mergeSortByReturn(Arrays.copyOfRange(arr, mid, arr.length));
+        return mergeAssets(left, right);
+    }
+
+    private static Asset[] mergeAssets(Asset[] left, Asset[] right) {
+        Asset[] res = new Asset[left.length + right.length];
+        int i = 0, j = 0, k = 0;
+        while (i < left.length && j < right.length) {
+            if (left[i].returnRate <= right[j].returnRate) {
+                res[k++] = left[i++];
+            } else {
+                res[k++] = right[j++];
+            }
+        }
+        while (i < left.length) res[k++] = left[i++];
+        while (j < right.length) res[k++] = right[j++];
+        return res;
+    }
+
+    // Quick Sort DESC by returnRate, tie-break volatility ASC
+    public static void quickSortAssets(Asset[] arr) {
+        quickSortAssets(arr, 0, arr.length - 1);
+    }
+
+    private static void quickSortAssets(Asset[] arr, int low, int high) {
+        if (low >= high) return;
+        if (high - low < 16) {
+            insertionAssets(arr, low, high);
+            return;
+        }
+        int pivotIndex = medianOfThree(arr, low, high);
+        Asset pivotAsset = arr[pivotIndex];
+        swap(arr, pivotIndex, high);
+        int p = partition(arr, low, high, pivotAsset);
+        quickSortAssets(arr, low, p - 1);
+        quickSortAssets(arr, p + 1, high);
+    }
+
+    private static int partition(Asset[] arr, int low, int high, Asset pivot) {
+        int i = low;
+        for (int j = low; j < high; j++) {
+            if (compareAssetForQuick(arr[j], pivot) > 0) {
+                swap(arr, i, j);
+                i++;
+            }
+        }
+        swap(arr, i, high);
+        return i;
+    }
+
+    // ordering: higher returnRate first; if equal, lower volatility first
+    private static int compareAssetForQuick(Asset a, Asset b) {
+        int r = Double.compare(a.returnRate, b.returnRate);
+        if (r != 0) return r;
+        return Double.compare(-a.volatility, -b.volatility); // reversed because we want volatility ASC when return same in descending context
+    }
+
+    private static void insertionAssets(Asset[] arr, int low, int high) {
+        for (int i = low + 1; i <= high; i++) {
+            Asset key = arr[i];
+            int j = i - 1;
+            while (j >= low && compareAssetForQuick(arr[j], key) < 0) {
+                arr[j + 1] = arr[j];
+                j--;
+            }
+            arr[j + 1] = key;
+        }
+    }
+
+    private static int medianOfThree(Asset[] arr, int low, int high) {
+        int mid = low + (high - low) / 2;
+        Asset a = arr[low], b = arr[mid], c = arr[high];
+        // compare by returnRate for pivot
+        double av = a.returnRate, bv = b.returnRate, cv = c.returnRate;
+        if ((av <= bv && bv <= cv) || (cv <= bv && bv <= av)) return mid;
+        if ((bv <= av && av <= cv) || (cv <= av && av <= bv)) return low;
+        return high;
+    }
+
+    private static void swap(Asset[] arr, int i, int j) {
+        Asset t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+
+    public static void main(String[] args) {
+        Asset[] assets = new Asset[] {
+            new Asset("AAPL", 12.0, 0.25),
+            new Asset("TSLA", 8.0, 0.60),
+            new Asset("GOOG", 15.0, 0.20),
+            new Asset("MSFT", 12.0, 0.30) // tie on returnRate to show stability in merge
+        };
+
+        System.out.println("Input: " + Arrays.toString(assets));
+        Asset[] merged = mergeSortByReturn(Arrays.copyOf(assets, assets.length));
+        System.out.println("Merge (asc return, stable): " + Arrays.toString(merged));
+
+        Asset[] q = Arrays.copyOf(assets, assets.length);
+        quickSortAssets(q);
+        System.out.println("Quick (desc return, volatility asc tie-break): " + Arrays.toString(q));
+    }
+}

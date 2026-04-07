@@ -1,0 +1,73 @@
+import java.util.Arrays;
+
+public class Problem6_RiskThresholdBinaryLookup {
+
+    // Linear search for exact threshold in unsorted bands
+    public static int[] linearFind(int[] bands, int target) {
+        int comps = 0;
+        for (int i = 0; i < bands.length; i++) {
+            comps++;
+            if (bands[i] == target) return new int[]{i, comps};
+        }
+        return new int[]{-1, comps};
+    }
+
+    // Binary lower_bound: first index >= target (ceiling index)
+    public static int[] lowerBound(int[] sorted, int target) {
+        int comps = 0;
+        int low = 0, high = sorted.length;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            comps++;
+            if (sorted[mid] < target) low = mid + 1;
+            else high = mid;
+        }
+        // low is insertion point (first >= target)
+        return new int[]{low, comps};
+    }
+
+    // upper_bound: first index > target
+    public static int[] upperBound(int[] sorted, int target) {
+        int comps = 0;
+        int low = 0, high = sorted.length;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            comps++;
+            if (sorted[mid] <= target) low = mid + 1;
+            else high = mid;
+        }
+        return new int[]{low, comps};
+    }
+
+    // floor value (largest <= target), returns Integer.MIN_VALUE if none
+    public static int[] floorValue(int[] sorted, int target) {
+        int[] lb = upperBound(sorted, target); // first > target
+        int idx = lb[0] - 1;
+        int comps = lb[1];
+        if (idx >= 0) return new int[]{sorted[idx], comps};
+        return new int[]{Integer.MIN_VALUE, comps};
+    }
+
+    // ceiling value (smallest >= target), returns Integer.MAX_VALUE if none
+    public static int[] ceilingValue(int[] sorted, int target) {
+        int[] lb = lowerBound(sorted, target); // first >= target
+        int idx = lb[0];
+        int comps = lb[1];
+        if (idx < sorted.length) return new int[]{sorted[idx], comps};
+        return new int[]{Integer.MAX_VALUE, comps};
+    }
+
+    public static void main(String[] args) {
+        int[] sortedRisks = new int[] {10, 25, 50, 100};
+        System.out.println("Sorted risks: " + Arrays.toString(sortedRisks));
+        int target = 30;
+
+        int[] lin = linearFind(sortedRisks, target);
+        System.out.println("Linear: threshold=" + target + " -> " + (lin[0] == -1 ? "not found" : "index " + lin[0]) + " (" + lin[1] + " comps)");
+
+        int[] floor = floorValue(sortedRisks, target);
+        int[] ceil = ceilingValue(sortedRisks, target);
+        System.out.println("Binary floor(" + target + "): " + (floor[0] == Integer.MIN_VALUE ? "none" : floor[0]) + " (" + floor[1] + " comps)");
+        System.out.println("Binary ceiling(" + target + "): " + (ceil[0] == Integer.MAX_VALUE ? "none" : ceil[0]) + " (" + ceil[1] + " comps)");
+    }
+}
